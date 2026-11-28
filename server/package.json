@@ -1,0 +1,17 @@
+{
+  "name": "flower-friend-server",
+  "version": "1.0.0",
+  "description": "Цветочный друг — сервер сайта: приём данных с ESP32, история, ИИ-советы",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "simulate": "node simulate.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}

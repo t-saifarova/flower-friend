@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf3e6">
+  <title>Цветочный друг</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-status="unknown">
+  <main class="wrap">
+    <header class="top">
+      <span class="logo">🌱 Цветочный друг</span>
+      <span class="updated" id="updated">нет данных</span>
+    </header>
+
+    <section class="card hero" aria-live="polite">
+      <div class="face" id="face">🌿</div>
+      <h1 id="statusText">Жду датчик…</h1>
+      <div class="plant-line" id="plantLine"></div>
+      <div class="meter">
+        <div class="meter-zone" id="zone"></div>
+        <div class="meter-fill" id="fill"></div>
+        <div class="meter-mark" id="mark"></div>
+      </div>
+      <div class="meter-labels"><span>сухо</span><span id="moisture">—%</span><span>мокро</span></div>
+    </section>
+
+    <section class="card advice">
+      <div class="advice-head">
+        <h2>Совет</h2>
+        <button class="ghost" id="refreshAdvice" title="Новый совет">↻</button>
+      </div>
+      <p id="adviceText">…</p>
+      <p class="care" id="careText"></p>
+      <small class="source" id="adviceSource"></small>
+    </section>
+
+    <section class="card plant-form" id="plantCard">
+      <h2 id="plantTitle">Какое у вас растение?</h2>
+      <form id="plantForm">
+        <input id="plantInput" name="name" placeholder="например, фикус" maxlength="60" autocomplete="off" required>
+        <button type="submit" id="plantBtn">Сохранить</button>
+      </form>
+      <small class="hint" id="plantHint">Введите один раз — ИИ подберёт норму влажности и советы.</small>
+    </section>
+
+    <section class="card chart-card">
+      <div class="advice-head">
+        <h2>Влажность</h2>
+        <div class="tabs" role="tablist">
+          <button data-range="1" class="active">сутки</button>
+          <button data-range="3">3 дня</button>
+          <button data-range="7">неделя</button>
+        </div>
+      </div>
+      <div id="chart" class="chart"></div>
+    </section>
+
+    <footer class="foot">Датчик шлёт данные раз в несколько минут · страница обновляется сама</footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
