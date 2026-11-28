@@ -49,14 +49,17 @@ cd server && npm run simulate
 
 Устройство меряет влажность раз в 10 с (экран и светодиод работают и без интернета), отправляет данные на сайт раз в 5 минут и сразу при смене статуса, а в ответ получает пороги для выбранного растения. В локальной сети у устройства есть своя страница: `http://<IP устройства>/` (IP видно в Serial Monitor).
 
-## 3. Размещение на бесплатном хостинге (например, Render)
+## 3. Размещение на бесплатном хостинге Render
 
-1. Загрузите проект на GitHub.
-2. Render → New → Web Service → корневая папка `server`, Build: `npm install`, Start: `npm start`.
-3. В Environment добавьте `ANTHROPIC_API_KEY` и `DEVICE_TOKEN`.
-4. Адрес вида `https://….onrender.com` впишите в `SERVER_URL` в `config.h`.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/t-saifarova/flower-friend)
 
-> Бесплатный хостинг «засыпает» и может стирать файлы при перезапуске — перед показом откройте сайт заранее, чтобы его «разбудить».
+1. Нажмите кнопку выше и войдите в Render через GitHub.
+2. Вставьте `ANTHROPIC_API_KEY` (можно оставить пустым — будут заготовленные советы) и нажмите **Deploy Blueprint**.
+3. Скопируйте `DEVICE_TOKEN` из Render → flower-friend → Environment в `config.h`, а адрес сайта (`https://flower-friend-….onrender.com`) — в `SERVER_URL`.
+
+Настройки хостинга лежат в [render.yaml](render.yaml).
+
+> Бесплатный Render «засыпает» без запросов (первое открытие ~1 мин) и стирает историю при перезапуске. Перед показом откройте сайт заранее.
 
 ## API
 

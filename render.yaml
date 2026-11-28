@@ -1,0 +1,22 @@
+# Настройки бесплатного хостинга Render (Blueprint).
+# Развернуть: https://render.com/deploy?repo=https://github.com/t-saifarova/flower-friend
+services:
+  - type: web
+    name: flower-friend
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Ключ Claude API — вводится в Render, в репозиторий не попадает.
+      # Можно оставить пустым: тогда показываются заготовленные советы.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Секрет устройства: Render сгенерирует его сам.
+      # Скопируйте значение из Render → Environment в DEVICE_TOKEN в firmware/flower_friend/config.h
+      - key: DEVICE_TOKEN
+        generateValue: true
