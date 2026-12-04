@@ -38,7 +38,7 @@ if (all || !get("GEMINI_API_KEY")) {
   }
 }
 
-if (all || !get("SERVER_URL").includes("https://")) {
+if (all) { // адрес второго сайта нужен редко — только с --all
   console.log("2) Адрес сайта в интернете (например https://flower-friend.onrender.com).");
   console.log("   Тогда данные с платы пойдут и на этот компьютер, и в интернет. Нет адреса — нажмите Enter.");
   const url = (await rl.question("   Адрес: ")).trim().replace(/\/+$/, "");
