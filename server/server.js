@@ -307,10 +307,16 @@ async function fbPut(path, value) {
   });
   if (!r.ok) throw new Error(`HTTP ${r.status} ${(await r.text()).slice(0, 120)}`);
 }
+let livePending = null;
 function pushLive(histPoint, statusChanged) {
   if (!FIREBASE_URL) return;
   const now = Date.now();
-  if (!histPoint && !statusChanged && now - lastLivePush < 2500) return; // не чаще раза в 2,5 с
+  // не чаще раза в 2,5 с, но самый свежий замер всё равно уйдёт чуть позже
+  if (!histPoint && !statusChanged && now - lastLivePush < 2500) {
+    if (!livePending) livePending = setTimeout(() => { livePending = null; pushLive(null, true); }, 2500 - (now - lastLivePush));
+    return;
+  }
+  if (livePending) { clearTimeout(livePending); livePending = null; }
   lastLivePush = now;
   (async () => {
     const cur = latest();
