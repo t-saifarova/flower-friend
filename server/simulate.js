@@ -2,7 +2,7 @@
 // node simulate.js [url] — каждые 3 с шлёт влажность: почва сохнет → «Полейте меня»
 // (держится несколько замеров) → «полив» → «Мне хорошо». Пороги берутся с сайта,
 // поэтому цикл работает для любого выбранного растения.
-const BASE = process.argv[2] || process.env.SERVER_URL || "http://localhost:3000";
+const BASE = process.argv[2] || process.env.SERVER_URL || "http://localhost:3001";
 const TOKEN = process.env.DEVICE_TOKEN || "";
 const DRY_STEPS = 4; // сколько замеров показывать «Полейте меня» перед поливом
 
