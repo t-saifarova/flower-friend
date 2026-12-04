@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Цветочный друг — стенд</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Экран для ноутбука на стенде: всё видно издалека, обновляется само */
+    html, body { height: 100%; overflow: hidden; }
+    .stand { height: 100vh; display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto 1fr auto; gap: 18px; padding: 22px; box-sizing: border-box; }
+    .s-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+    .s-title { font-size: 34px; font-weight: 800; }
+    .s-title small { display: block; font-size: 18px; font-weight: 500; color: var(--muted); }
+    .s-live { font-size: 18px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .s-live i { width: 12px; height: 12px; border-radius: 50%; background: #9aa; display: inline-block; }
+    .s-live.on i { background: #4caf50; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 50% { opacity: .3 } }
+    .s-left { display: grid; grid-template-rows: auto 1fr; gap: 18px; min-height: 0; }
+    .s-status { text-align: center; padding: 26px; }
+    .s-status .face { font-size: 110px; }
+    .s-status h1 { font-size: 64px; margin: 8px 0; }
+    .s-big { font-size: 56px; font-weight: 800; }
+    .s-status .meter { height: 26px; border-radius: 13px; }
+    .s-plant { font-size: 22px; color: var(--muted); }
+    .s-advice { font-size: 24px; line-height: 1.4; margin: 0; }
+    .s-advice-src { color: var(--muted); font-size: 15px; margin-top: 8px; }
+    .s-right { display: grid; grid-template-rows: 1.2fr 1fr; gap: 18px; min-height: 0; }
+    .s-model { padding: 0; overflow: hidden; position: relative; }
+    .s-model iframe { border: 0; width: 100%; height: 100%; display: block; }
+    .s-model span { position: absolute; left: 18px; top: 14px; font-weight: 700; color: var(--muted); }
+    .s-chart { min-height: 0; display: flex; flex-direction: column; }
+    .s-chart .chart { flex: 1; min-height: 0; }
+    .s-foot { grid-column: 1 / -1; display: flex; gap: 14px; justify-content: center; font-size: 17px; color: var(--muted); }
+    .s-foot b { color: var(--ink); }
+    .card h2 { font-size: 18px; }
+    /* телефон и узкое окно: всё в одну колонку, страница прокручивается */
+    @media (max-width: 900px) {
+      html, body { height: auto; overflow: auto; }
+      .stand { height: auto; grid-template-columns: 1fr; grid-template-rows: none; padding: 14px; gap: 14px; }
+      .s-title { font-size: 26px; } .s-title small { font-size: 15px; }
+      .s-head { flex-wrap: wrap; gap: 8px; }
+      .s-status .face { font-size: 72px; } .s-status h1 { font-size: 40px; } .s-big { font-size: 40px; }
+      .s-advice { font-size: 18px; }
+      .s-right { grid-template-rows: none; }
+      .s-model { height: 320px; } .s-chart .chart { height: 200px; }
+      .s-foot { flex-wrap: wrap; font-size: 14px; gap: 6px 12px; }
+    }
+  </style>
+</head>
+<body data-status="unknown">
+  <div class="stand">
+    <div class="s-head">
+      <div class="s-title">🌱 Цветочный друг <small>Умный датчик полива с ИИ-советами</small></div>
+      <div class="s-live" id="live"><i></i><span>нет данных</span></div>
+    </div>
+
+    <div class="s-left">
+      <section class="card s-status">
+        <div class="face" id="face">🌱</div>
+        <h1 id="statusText">Жду датчик…</h1>
+        <div class="s-big" id="moisture">—%</div>
+        <div class="meter">
+          <div class="meter-zone" id="zone"></div>
+          <div class="meter-fill" id="fill"></div>
+          <div class="meter-mark" id="mark"></div>
+        </div>
+        <div class="s-plant" id="plantLine"></div>
+      </section>
+      <section class="card">
+        <h2>✨ Совет ИИ прямо сейчас</h2>
+        <p class="s-advice" id="advice">…</p>
+        <div class="s-advice-src" id="adviceSrc"></div>
+      </section>
+    </div>
+
+    <div class="s-right">
+      <section class="card s-model">
+        <span>3D-модель корпуса</span>
+        <iframe src="model.html?embed" title="3D-модель"></iframe>
+      </section>
+      <section class="card s-chart">
+        <h2>Влажность почвы за последний час</h2>
+        <div class="chart" id="chart"></div>
+      </section>
+    </div>
+
+    <div class="s-foot">
+      <span>📟 <b>ESP32</b> + датчик влажности</span>·
+      <span>🔌 данные каждые <b>3 секунды</b></span>·
+      <span>🤖 ИИ: норма полива, советы, распознавание по фото</span>·
+      <span>📱 сайт работает с телефона</span>
+    </div>
+  </div>
+
+  <script>
+  const $ = (id) => document.getElementById(id);
+  const STATUS = {
+    dry: { text: "Полейте меня!", face: "🥀" },
+    ok: { text: "Мне хорошо", face: "🌿" },
+    wet: { text: "Слишком влажно", face: "💧" },
+    unknown: { text: "Жду датчик…", face: "🌱" },
+  };
+  let adviceKey = "";
+
+  function drawChart(history, th) {
+    const el = $("chart");
+    const now = Date.now();
+    const pts = history.filter((r) => r.t >= now - 3_600_000);
+    if (pts.length < 2) { el.innerHTML = '<div class="empty">Пока мало данных</div>'; return; }
+    const W = 600, H = 220, L = 34, R = 10, T = 10, B = 26;
+    const t0 = Math.min(pts[0].t, now - 60_000), t1 = now;
+    const x = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - R);
+    const y = (m) => T + (1 - m / 100) * (H - T - B);
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.m).toFixed(1)}`).join("");
+    const area = `${line}L${x(pts.at(-1).t)},${y(0)}L${x(pts[0].t)},${y(0)}Z`;
+    const tick = (t, a) => `<text x="${x(t)}" y="${H - 6}" text-anchor="${a}">${new Date(t).toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}</text>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%">
+      <style>text{font-size:13px;fill:#8a6f60}</style>
+      <rect x="${L}" y="${y(th.wet)}" width="${W - L - R}" height="${y(th.dry) - y(th.wet)}" fill="#6f9a4f" opacity=".14"/>
+      ${[0, 50, 100].map((v) => `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("")}
+      <path d="${area}" fill="#f08a3c" opacity=".15"/>
+      <path d="${line}" fill="none" stroke="#f08a3c" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="${x(pts.at(-1).t)}" cy="${y(pts.at(-1).m)}" r="6" fill="#f08a3c" stroke="#fff" stroke-width="2"/>
+      ${tick(t0, "start")}${tick(t1, "end")}</svg>`;
+  }
+
+  // ---- демо-режим: страница открыта без сервера (например, на GitHub Pages) ----
+  // Данные датчика имитируются в браузере: почва сохнет → «Полейте меня» → полив → «Мне хорошо».
+  let DEMO = /github\.io$/.test(location.hostname) || location.search.includes("demo");
+  const demo = { m: 38, th: { dry: 15, wet: 50 }, status: "ok", history: [], lastWater: Date.now() - 86_400_000 };
+  const DEMO_ADVICE = {
+    dry: "Почва у кактуса совсем пересохла — полейте его небольшим количеством воды, примерно 30–50 мл, и слейте лишнее из поддона.",
+    ok: "Влажность в норме — кактусу хорошо. Следующий полив подскажет датчик, когда земля снова просохнет.",
+    wet: "Земля слишком мокрая — не поливайте и слейте воду из поддона, чтобы корни не загнили.",
+  };
+  (function seedDemo() {
+    let m = 40, t = Date.now() - 3_600_000;
+    for (; t < Date.now(); t += 60_000) {
+      m -= 0.9 + Math.random() * 0.4;
+      if (m < 12) m = 44;
+      demo.history.push({ t, m: Math.round(m) });
+    }
+    demo.m = m;
+  })();
+  function demoState() {
+    demo.m -= demo.m < demo.th.dry ? 0.35 : 1.2 + Math.random() * 0.8; // в «сухо» задерживаемся подольше
+    if (demo.m < 9) { demo.m = 44; demo.lastWater = Date.now(); }       // «полили»
+    const m = Math.round(demo.m), { dry, wet } = demo.th;
+    if (demo.status === "dry" && m < dry + 3) demo.status = "dry";
+    else demo.status = m < dry ? "dry" : m > wet ? "wet" : "ok";
+    demo.history.push({ t: Date.now(), m });
+    if (demo.history.length > 400) demo.history.shift();
+    return { status: demo.status, moisture: m, thresholds: demo.th, plant: { name: "кактус" }, updatedAt: Date.now(), history: demo.history };
+  }
+
+  async function loadAdvice() {
+    if (DEMO) {
+      $("advice").textContent = DEMO_ADVICE[demo.status] || DEMO_ADVICE.ok;
+      $("adviceSrc").textContent = "демо-режим: пример совета ИИ";
+      return;
+    }
+    try {
+      const a = await (await fetch("api/advice")).json();
+      $("advice").textContent = a.text;
+      $("adviceSrc").textContent = a.source === "ai" ? "сгенерировано ИИ с учётом данных датчика" : "заготовленный совет (ИИ недоступен)";
+    } catch { /* повтор при следующем обновлении */ }
+  }
+
+  async function refresh() {
+    try {
+      let s;
+      if (!DEMO) {
+        try {
+          const r = await fetch("api/state");
+          if (!r.ok) throw new Error();
+          s = await r.json();
+        } catch {
+          DEMO = true; // сервера нет — включаем демонстрацию
+        }
+      }
+      if (DEMO) s = demoState();
+      const st = STATUS[s.status] || STATUS.unknown;
+      document.body.dataset.status = s.status;
+      $("statusText").textContent = st.text;
+      $("face").textContent = st.face;
+      $("moisture").textContent = s.moisture == null ? "—%" : `${s.moisture}%`;
+      $("fill").style.width = `${s.moisture ?? 0}%`;
+      $("mark").style.left = `calc(${s.moisture ?? 0}% - 1px)`;
+      $("zone").style.left = `${s.thresholds.dry}%`;
+      $("zone").style.width = `${s.thresholds.wet - s.thresholds.dry}%`;
+      $("plantLine").textContent = `${s.plant ? s.plant.name + " · " : ""}норма ${s.thresholds.dry}–${s.thresholds.wet}%`;
+      const fresh = s.updatedAt && Date.now() - s.updatedAt < 15_000;
+      $("live").classList.toggle("on", !!fresh);
+      $("live").querySelector("span").textContent = DEMO ? "демо-режим: данные имитируются" : fresh ? "данные с датчика в реальном времени" : "датчик не на связи";
+      drawChart(s.history, s.thresholds);
+      const key = `${s.status}|${s.plant?.name || ""}`;
+      if (key !== adviceKey) { adviceKey = key; loadAdvice(); }
+    } catch {
+      $("live").classList.remove("on");
+      $("live").querySelector("span").textContent = "нет связи с сервером";
+    }
+  }
+  refresh();
+  setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

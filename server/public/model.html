@@ -43,7 +43,7 @@
   <div class="bar">
     <button id="explode">Разобрать</button>
     <button id="spin" class="on">Вращение</button>
-    <a class="btn" href="/">← К сайту</a>
+    <a class="btn" href="index.html">← К сайту</a>
   </div>
 
   <script>
@@ -119,7 +119,7 @@
   const center = [34, 22, -20];
 
   Promise.all(parts.map(async (pt) => {
-    pt.gl = pt.file ? parseStl(await (await fetch("/3d/" + pt.file)).arrayBuffer()) : pt.mesh();
+    pt.gl = pt.file ? parseStl(await (await fetch("3d/" + pt.file)).arrayBuffer()) : pt.mesh();
     pt.rgb = hex(pt.color);
   })).then(() => requestAnimationFrame(frame));
 

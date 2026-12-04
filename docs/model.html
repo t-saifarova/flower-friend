@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D-модель — Цветочный друг</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <style>
+    :root { --cream: #fbf3e6; --ink: #4a3226; --muted: #8a6f60; --orange: #f08a3c; }
+    html, body { margin: 0; height: 100%; background: radial-gradient(circle at 50% 40%, #fffaf2, #f3e4cf); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; overflow: hidden; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .panel { position: fixed; left: 20px; top: 20px; max-width: 340px; background: rgba(255, 250, 242, .9); border-radius: 20px;
+      padding: 18px 20px; box-shadow: 0 6px 20px rgba(120, 70, 40, .1); }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p { margin: 4px 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+    .legend { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; }
+    .legend li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+    .bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+    button, a.btn { font: inherit; font-weight: 600; font-size: 15px; border: 0; border-radius: 14px; padding: 11px 16px; cursor: pointer;
+      background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(120, 70, 40, .12); text-decoration: none; }
+    button.on { background: var(--orange); color: #fff; }
+    .dims { position: fixed; right: 20px; top: 20px; background: rgba(255, 250, 242, .9); border-radius: 16px; padding: 12px 16px; font-size: 14px; }
+    @media (max-width: 640px) { .panel { right: 20px; max-width: none; padding: 12px 14px; } .panel p, .legend { display: none; } .dims { display: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="panel">
+    <h1>🌱 Цветочный друг — 3D-модель</h1>
+    <p>Корпус-табличка для горшка: внутри ESP32, сверху экран и светодиод, ножка с датчиком влажности втыкается в землю.</p>
+    <ul class="legend">
+      <li><i style="background:#c65d3b"></i>Корпус (основание)</li>
+      <li><i style="background:#f3e3c7"></i>Крышка: окно экрана, светодиод</li>
+      <li><i style="background:#6f9a4f"></i>Ножка-держатель датчика, листок</li>
+      <li><i style="background:#2d5fa8"></i>Плата ESP32 · <i style="background:#222"></i> OLED-экран</li>
+      <li><i style="background:#d9a441"></i>Датчик влажности</li>
+    </ul>
+  </div>
+  <div class="dims">Корпус 68 × 44 × 26 мм<br>Ножка 95 мм · печать PLA/PETG</div>
+  <div class="bar">
+    <button id="explode">Разобрать</button>
+    <button id="spin" class="on">Вращение</button>
+    <a class="btn" href="index.html">← К сайту</a>
+  </div>
+
+  <script>
+  // Небольшой просмотрщик STL на чистом WebGL — работает без интернета.
+  const canvas = document.getElementById("c");
+  const gl = canvas.getContext("webgl", { antialias: true });
+
+  const vs = `attribute vec3 p; attribute vec3 n; uniform mat4 mvp; uniform mat4 model; varying vec3 vn;
+    void main(){ vn = mat3(model) * n; gl_Position = mvp * vec4(p,1.0); }`;
+  const fs = `precision mediump float; varying vec3 vn; uniform vec3 color;
+    void main(){ vec3 N = normalize(vn); vec3 L = normalize(vec3(0.35,0.55,0.75));
+      float d = max(dot(N,L),0.0); float back = max(dot(N, normalize(vec3(-0.6,0.2,0.4))),0.0);
+      gl_FragColor = vec4(color*(0.45 + 0.55*d + 0.2*back), 1.0); }`;
+  function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const loc = { p: gl.getAttribLocation(prog, "p"), n: gl.getAttribLocation(prog, "n"),
+    mvp: gl.getUniformLocation(prog, "mvp"), model: gl.getUniformLocation(prog, "model"), color: gl.getUniformLocation(prog, "color") };
+  gl.enable(gl.DEPTH_TEST);
+
+  // ---- матрицы ----
+  const mul = (a, b) => { const r = new Float32Array(16);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; };
+  const persp = (f, a, n, fa) => { const t = 1 / Math.tan(f / 2); return new Float32Array([t / a,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]); };
+  const rotX = (a) => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); };
+  const rotZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]); };
+  const trans = (x, y, z) => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);
+
+  // ---- геометрия ----
+  function upload(pos, nrm) {
+    const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+    const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, nrm, gl.STATIC_DRAW);
+    return { pb, nb, count: pos.length / 3 };
+  }
+  function parseStl(buf) {
+    const dv = new DataView(buf); const n = dv.getUint32(80, true);
+    const pos = new Float32Array(n * 9), nrm = new Float32Array(n * 9);
+    for (let i = 0; i < n; i++) {
+      const o = 84 + i * 50;
+      for (let v = 0; v < 3; v++) for (let k = 0; k < 3; k++) {
+        pos[i * 9 + v * 3 + k] = dv.getFloat32(o + 12 + v * 12 + k * 4, true);
+        nrm[i * 9 + v * 3 + k] = dv.getFloat32(o + k * 4, true);
+      }
+    }
+    return upload(pos, nrm);
+  }
+  function boxMesh(x0, y0, z0, x1, y1, z1) {
+    const V = [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+    const F = [[0,2,1,0,0,-1],[0,3,2,0,0,-1],[4,5,6,0,0,1],[4,6,7,0,0,1],[0,1,5,0,-1,0],[0,5,4,0,-1,0],
+      [1,2,6,1,0,0],[1,6,5,1,0,0],[2,3,7,0,1,0],[2,7,6,0,1,0],[3,0,4,-1,0,0],[3,4,7,-1,0,0]];
+    const pos = [], nrm = [];
+    for (const [a, b, c, nx, ny, nz] of F) for (const i of [a, b, c]) { pos.push(...V[i]); nrm.push(nx, ny, nz); }
+    return upload(new Float32Array(pos), new Float32Array(nrm));
+  }
+
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  // explode — смещение по Z в разобранном виде
+  const parts = [
+    { file: "view-case.stl", color: "#c65d3b", explode: 0 },
+    { file: "view-lid.stl", color: "#f3e3c7", explode: 34 },
+    { file: "view-leaf.stl", color: "#6f9a4f", explode: 48 },
+    { file: "view-stake.stl", color: "#6f9a4f", explode: -22 },
+    { mesh: () => boxMesh(4, 8, 6, 60, 36, 7.6), color: "#2d5fa8", explode: 14 },        // плата ESP32
+    { mesh: () => boxMesh(25, 15, 7.6, 46, 29, 10), color: "#2b2b2b", explode: 14 },     // модуль ESP-WROOM
+    { mesh: () => boxMesh(10, 8, 18, 37, 36, 21), color: "#1d4f91", explode: 24 },       // плата OLED
+    { mesh: () => boxMesh(12, 14.5, 21, 38, 29.5, 22.2), color: "#111111", explode: 24 }, // экран
+    { mesh: () => boxMesh(52.3, 19.3, 16, 57.7, 24.7, 25.5), color: "#5ec46a", explode: 24 }, // светодиод
+    { mesh: () => boxMesh(45, 20.5, -88, 63, 21.6, -24), color: "#d9a441", explode: -22 },   // датчик влажности
+  ];
+  const center = [34, 22, -20];
+
+  Promise.all(parts.map(async (pt) => {
+    pt.gl = pt.file ? parseStl(await (await fetch("3d/" + pt.file)).arrayBuffer()) : pt.mesh();
+    pt.rgb = hex(pt.color);
+  })).then(() => requestAnimationFrame(frame));
+
+  // ---- управление ----
+  let yaw = -0.6, pitch = -1.05, dist = 240, spin = true, ex = 0, exTarget = 0, drag = null;
+  canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => { if (!drag) return;
+    yaw += (e.clientX - drag.x) * 0.008; pitch = Math.max(-2.6, Math.min(-0.2, pitch + (e.clientY - drag.y) * 0.008));
+    drag = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener("pointerup", () => (drag = null));
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(110, Math.min(500, dist * (1 + e.deltaY * 0.001))); }, { passive: false });
+  const ebtn = document.getElementById("explode"), sbtn = document.getElementById("spin");
+  ebtn.onclick = () => { exTarget = exTarget ? 0 : 1; ebtn.classList.toggle("on", !!exTarget); ebtn.textContent = exTarget ? "Собрать" : "Разобрать"; };
+  sbtn.onclick = () => { spin = !spin; sbtn.classList.toggle("on", spin); };
+  // ?explode — сразу показать в разобранном виде (для экрана стенда)
+  if (location.search.includes("explode")) ebtn.click();
+  // ?embed — без панелей (для экрана стенда)
+  if (location.search.includes("embed")) document.querySelectorAll(".panel,.bar,.dims").forEach((e) => e.remove());
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = (now - last) / 1000; last = now;
+    if (spin && !drag) yaw += dt * 0.35;
+    ex += (exTarget - ex) * Math.min(1, dt * 4);
+    const w = canvas.clientWidth * devicePixelRatio, h = canvas.clientHeight * devicePixelRatio;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const view = mul(trans(0, -8 - 6 * ex, -dist * (1 + 0.45 * ex)), mul(rotX(pitch), rotZ(yaw)));
+    const proj = persp(0.7, w / h, 1, 2000);
+    for (const pt of parts) {
+      const model = trans(-center[0], -center[1], -center[2] + pt.explode * ex);
+      gl.uniformMatrix4fv(loc.mvp, false, mul(proj, mul(view, model)));
+      gl.uniformMatrix4fv(loc.model, false, view); // нормали — в системе камеры, свет «от зрителя»
+      gl.uniform3fv(loc.color, pt.rgb);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pt.gl.pb); gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pt.gl.nb); gl.enableVertexAttribArray(loc.n); gl.vertexAttribPointer(loc.n, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, pt.gl.count);
+    }
+    requestAnimationFrame(frame);
+  }
+  </script>
+</body>
+</html>

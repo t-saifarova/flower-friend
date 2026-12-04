@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Цветочный друг — CryptoBoss</title>
+  <meta name="description" content="Умный датчик полива с ИИ-советами. Проект команды CryptoBoss, Quantum TECH School, Астана. Робо Зерде 2026, AI Hardware Hackathon.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <script src="team.js"></script>
+  <style>
+    :root { --cream: #fbf3e6; --paper: #fffaf2; --ink: #4a3226; --muted: #8a6f60; --orange: #f08a3c; --terra: #c65d3b; --leaf: #6f9a4f; --line: #ecdcc6; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; }
+    .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; }
+    .kicker { color: var(--orange); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; font-size: 13px; }
+    h1 { font-size: clamp(40px, 7vw, 68px); line-height: 1; margin: 10px 0 12px; }
+    .tag { font-size: 20px; color: var(--muted); margin: 0 0 18px; }
+    .team { font-size: 16px; }
+    .team b { color: var(--terra); }
+    .hero img { width: 100%; border-radius: 24px; background: var(--paper); box-shadow: 0 10px 30px rgba(80, 40, 20, .12); }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .btn { display: inline-block; padding: 13px 18px; border-radius: 14px; background: var(--orange); color: #fff; font-weight: 700; text-decoration: none; }
+    .btn.ghost { background: var(--paper); color: var(--ink); border: 2px solid var(--line); }
+    h2 { font-size: 26px; margin: 44px 0 14px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .card { background: var(--paper); border-radius: 20px; padding: 20px; text-decoration: none; color: inherit; border: 2px solid transparent; transition: border-color .2s; }
+    a.card:hover { border-color: var(--orange); }
+    .card .i { font-size: 34px; }
+    .card h3 { margin: 8px 0 4px; font-size: 19px; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .steps div { background: var(--paper); border-radius: 18px; padding: 16px; text-align: center; font-weight: 700; }
+    .steps span { display: block; font-size: 34px; }
+    .note { background: #f3f7ec; border: 2px solid #cfe0bd; border-radius: 16px; padding: 14px 18px; margin-top: 20px; }
+    footer { margin-top: 44px; color: var(--muted); font-size: 14px; }
+    footer a { color: var(--terra); }
+    @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">Робо Зерде 2026 · AI Hardware Hackathon</div>
+        <h1>🌱 Цветочный друг</h1>
+        <p class="tag">Умный датчик полива с ИИ-советами: втыкается в горшок, следит за влажностью земли, напоминает о поливе и подсказывает, как ухаживать за растением.</p>
+        <div class="team" id="team"></div>
+        <div class="cta">
+          <a class="btn" href="stand.html">▶ Экран стенда (демо)</a>
+          <a class="btn ghost" href="model.html">🧊 3D-модель</a>
+        </div>
+      </div>
+      <img src="img/model.png" alt="3D-модель корпуса «Цветочного друга»">
+    </section>
+
+    <h2>Как это работает</h2>
+    <div class="steps">
+      <div><span>🥀</span>Почва сухая</div>
+      <div><span>💡</span>Устройство мигает: «WATER ME!»</div>
+      <div><span>💧</span>Полили</div>
+      <div><span>🌿</span>«Мне хорошо»</div>
+    </div>
+
+    <h2>Материалы проекта</h2>
+    <div class="cards">
+      <a class="card" href="stand.html"><div class="i">📟</div><h3>Экран стенда</h3><p>Статус, влажность, совет ИИ, график и 3D-модель. Здесь — в демо-режиме.</p></a>
+      <a class="card" href="model.html"><div class="i">🧊</div><h3>3D-модель корпуса</h3><p>Вращайте мышкой, нажмите «Разобрать», чтобы увидеть, что внутри.</p></a>
+      <a class="card" href="pitch.html"><div class="i">🎤</div><h3>Слайды питча</h3><p>10 слайдов. Листать стрелками ← →, F — на весь экран.</p></a>
+      <a class="card" href="poster.html"><div class="i">🖼</div><h3>Плакат</h3><p>Плакат A1 для стенда: проблема, решение, роль ИИ, команда.</p></a>
+      <a class="card" href="https://github.com/t-saifarova/flower-friend"><div class="i">💻</div><h3>Исходный код</h3><p>Прошивка ESP32, сайт, ИИ, 3D-модель — на GitHub.</p></a>
+    </div>
+
+    <h2>Роль искусственного интеллекта</h2>
+    <div class="cards">
+      <div class="card"><div class="i">🎯</div><h3>Своя норма</h3><p>По названию или фото ИИ подбирает влажность для конкретного растения и передаёт её устройству.</p></div>
+      <div class="card"><div class="i">💬</div><h3>Совет по данным</h3><p>ИИ видит влажность и историю полива и говорит, что сделать прямо сейчас.</p></div>
+      <div class="card"><div class="i">📷</div><h3>Диагностика по фото</h3><p>Пришлите фото листьев — ИИ заметит болезни, вредителей, перелив.</p></div>
+      <div class="card"><div class="i">🔔</div><h3>Сам напоминает</h3><p>Когда земля пересохла, приходит сообщение с советом.</p></div>
+    </div>
+
+    <p class="note">ℹ️ Эта страница работает на GitHub Pages, поэтому экран стенда здесь показывает <b>демо-данные</b>. Живые данные с датчика, чат с ИИ и распознавание по фото работают, когда сайт запущен на ноутбуке с подключённой платой.</p>
+
+    <footer id="foot"></footer>
+  </div>
+  <script>
+    const T = window.TEAM || {};
+    const m = (T.members || []).map((x) => x.name).join(", ");
+    document.getElementById("team").innerHTML = `Команда <b>${T.team || ""}</b>${m ? ": " + m : ""}<br>${T.school || ""}, ${T.region || ""}${T.mentor && !T.mentor.startsWith("_") ? " · наставник " + T.mentor : ""}`;
+    document.getElementById("foot").innerHTML = `© 2026 Команда ${T.team || ""} · <a href="https://github.com/t-saifarova/flower-friend">GitHub</a>`;
+  </script>
+</body>
+</html>

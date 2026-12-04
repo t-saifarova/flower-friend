@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Цветочный друг — стенд</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="style.css">
   <style>
     /* Экран для ноутбука на стенде: всё видно издалека, обновляется само */
     html, body { height: 100%; overflow: hidden; }
@@ -35,6 +35,18 @@
     .s-foot { grid-column: 1 / -1; display: flex; gap: 14px; justify-content: center; font-size: 17px; color: var(--muted); }
     .s-foot b { color: var(--ink); }
     .card h2 { font-size: 18px; }
+    /* телефон и узкое окно: всё в одну колонку, страница прокручивается */
+    @media (max-width: 900px) {
+      html, body { height: auto; overflow: auto; }
+      .stand { height: auto; grid-template-columns: 1fr; grid-template-rows: none; padding: 14px; gap: 14px; }
+      .s-title { font-size: 26px; } .s-title small { font-size: 15px; }
+      .s-head { flex-wrap: wrap; gap: 8px; }
+      .s-status .face { font-size: 72px; } .s-status h1 { font-size: 40px; } .s-big { font-size: 40px; }
+      .s-advice { font-size: 18px; }
+      .s-right { grid-template-rows: none; }
+      .s-model { height: 320px; } .s-chart .chart { height: 200px; }
+      .s-foot { flex-wrap: wrap; font-size: 14px; gap: 6px 12px; }
+    }
   </style>
 </head>
 <body data-status="unknown">
@@ -66,7 +78,7 @@
     <div class="s-right">
       <section class="card s-model">
         <span>3D-модель корпуса</span>
-        <iframe src="/model.html?embed" title="3D-модель"></iframe>
+        <iframe src="model.html?embed" title="3D-модель"></iframe>
       </section>
       <section class="card s-chart">
         <h2>Влажность почвы за последний час</h2>
@@ -114,9 +126,43 @@
       ${tick(t0, "start")}${tick(t1, "end")}</svg>`;
   }
 
+  // ---- демо-режим: страница открыта без сервера (например, на GitHub Pages) ----
+  // Данные датчика имитируются в браузере: почва сохнет → «Полейте меня» → полив → «Мне хорошо».
+  let DEMO = /github\.io$/.test(location.hostname) || location.search.includes("demo");
+  const demo = { m: 38, th: { dry: 15, wet: 50 }, status: "ok", history: [], lastWater: Date.now() - 86_400_000 };
+  const DEMO_ADVICE = {
+    dry: "Почва у кактуса совсем пересохла — полейте его небольшим количеством воды, примерно 30–50 мл, и слейте лишнее из поддона.",
+    ok: "Влажность в норме — кактусу хорошо. Следующий полив подскажет датчик, когда земля снова просохнет.",
+    wet: "Земля слишком мокрая — не поливайте и слейте воду из поддона, чтобы корни не загнили.",
+  };
+  (function seedDemo() {
+    let m = 40, t = Date.now() - 3_600_000;
+    for (; t < Date.now(); t += 60_000) {
+      m -= 0.9 + Math.random() * 0.4;
+      if (m < 12) m = 44;
+      demo.history.push({ t, m: Math.round(m) });
+    }
+    demo.m = m;
+  })();
+  function demoState() {
+    demo.m -= demo.m < demo.th.dry ? 0.35 : 1.2 + Math.random() * 0.8; // в «сухо» задерживаемся подольше
+    if (demo.m < 9) { demo.m = 44; demo.lastWater = Date.now(); }       // «полили»
+    const m = Math.round(demo.m), { dry, wet } = demo.th;
+    if (demo.status === "dry" && m < dry + 3) demo.status = "dry";
+    else demo.status = m < dry ? "dry" : m > wet ? "wet" : "ok";
+    demo.history.push({ t: Date.now(), m });
+    if (demo.history.length > 400) demo.history.shift();
+    return { status: demo.status, moisture: m, thresholds: demo.th, plant: { name: "кактус" }, updatedAt: Date.now(), history: demo.history };
+  }
+
   async function loadAdvice() {
+    if (DEMO) {
+      $("advice").textContent = DEMO_ADVICE[demo.status] || DEMO_ADVICE.ok;
+      $("adviceSrc").textContent = "демо-режим: пример совета ИИ";
+      return;
+    }
     try {
-      const a = await (await fetch("/api/advice")).json();
+      const a = await (await fetch("api/advice")).json();
       $("advice").textContent = a.text;
       $("adviceSrc").textContent = a.source === "ai" ? "сгенерировано ИИ с учётом данных датчика" : "заготовленный совет (ИИ недоступен)";
     } catch { /* повтор при следующем обновлении */ }
@@ -124,7 +170,17 @@
 
   async function refresh() {
     try {
-      const s = await (await fetch("/api/state")).json();
+      let s;
+      if (!DEMO) {
+        try {
+          const r = await fetch("api/state");
+          if (!r.ok) throw new Error();
+          s = await r.json();
+        } catch {
+          DEMO = true; // сервера нет — включаем демонстрацию
+        }
+      }
+      if (DEMO) s = demoState();
       const st = STATUS[s.status] || STATUS.unknown;
       document.body.dataset.status = s.status;
       $("statusText").textContent = st.text;
@@ -137,7 +193,7 @@
       $("plantLine").textContent = `${s.plant ? s.plant.name + " · " : ""}норма ${s.thresholds.dry}–${s.thresholds.wet}%`;
       const fresh = s.updatedAt && Date.now() - s.updatedAt < 15_000;
       $("live").classList.toggle("on", !!fresh);
-      $("live").querySelector("span").textContent = fresh ? "данные с датчика в реальном времени" : "датчик не на связи";
+      $("live").querySelector("span").textContent = DEMO ? "демо-режим: данные имитируются" : fresh ? "данные с датчика в реальном времени" : "датчик не на связи";
       drawChart(s.history, s.thresholds);
       const key = `${s.status}|${s.plant?.name || ""}`;
       if (key !== adviceKey) { adviceKey = key; loadAdvice(); }

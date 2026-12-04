@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Питч — Цветочный друг</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <script src="team.js"></script>
+  <style>
+    :root { --cream: #fbf3e6; --paper: #fffaf2; --ink: #4a3226; --muted: #8a6f60; --orange: #f08a3c; --terra: #c65d3b; --leaf: #6f9a4f; --water: #4f8fb8; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #2a1d16; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); }
+    .deck { position: fixed; inset: 0; display: grid; place-items: center; }
+    .slide { position: absolute; width: 1600px; height: 900px; background: var(--cream); padding: 70px 90px; display: none; flex-direction: column; overflow: hidden; transform-origin: center; }
+    .slide.active { display: flex; }
+    .slide::after { content: attr(data-n); position: absolute; right: 40px; bottom: 28px; color: var(--muted); font-size: 22px; }
+    .kicker { color: var(--orange); font-weight: 700; font-size: 26px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 10px; }
+    h1 { font-size: 92px; line-height: 1.02; margin: 0; }
+    h2 { font-size: 62px; line-height: 1.08; margin: 0 0 34px; }
+    p, li { font-size: 30px; line-height: 1.4; }
+    .muted { color: var(--muted); }
+    .row { display: flex; gap: 40px; flex: 1; min-height: 0; }
+    .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .card { background: var(--paper); border-radius: 28px; padding: 30px 34px; box-shadow: 0 8px 24px rgba(120,70,40,.08); }
+    .card h3 { margin: 0 0 10px; font-size: 32px; }
+    .card p { margin: 0; font-size: 25px; color: var(--muted); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+    .big-emoji { font-size: 62px; line-height: 1; margin-bottom: 12px; }
+    ul.clean { list-style: none; padding: 0; margin: 0; }
+    ul.clean li { margin: 0 0 18px; padding-left: 50px; position: relative; }
+    ul.clean li::before { content: attr(data-i); position: absolute; left: 0; top: 0; }
+    img.shot { border-radius: 24px; box-shadow: 0 10px 30px rgba(80,40,20,.18); object-fit: cover; }
+    .cycle { display: flex; align-items: center; gap: 18px; margin-top: 26px; }
+    .cycle div { background: var(--paper); border-radius: 22px; padding: 18px 22px; font-size: 26px; font-weight: 700; text-align: center; flex: 1; }
+    .cycle b { font-size: 34px; color: var(--orange); }
+    .stat { font-size: 64px; font-weight: 800; color: var(--terra); line-height: 1; }
+    table { border-collapse: collapse; font-size: 27px; width: 100%; }
+    td { padding: 10px 0; border-bottom: 2px solid #ecdcc6; }
+    td:last-child { text-align: right; font-weight: 700; }
+    tr.total td { border: 0; font-size: 34px; color: var(--terra); padding-top: 16px; }
+    .title-slide { background: radial-gradient(circle at 80% 30%, #fde3c7, var(--cream) 60%); justify-content: center; }
+    .hint { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); color: #c9b3a3; font-size: 14px; }
+    @media print {
+      @page { size: 1600px 900px; margin: 0; }
+      html, body { background: none; height: auto; }
+      .deck { position: static; display: block; }
+      .slide { position: relative; display: flex !important; transform: none !important; page-break-after: always; }
+      .hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1. Титул -->
+  <section class="slide title-slide">
+    <div class="row" style="align-items:center">
+      <div class="col" style="justify-content:center">
+        <div class="kicker">AI Hardware Hackathon · Робо Зерде 2026</div>
+        <h1>🌱 <span data-t="project"></span></h1>
+        <p style="font-size:40px;margin:18px 0 40px" class="muted" data-t="tagline"></p>
+        <p style="font-size:30px;margin:0">Команда <b data-t="team"></b><br><span data-t="school"></span> · <span data-t="region"></span></p>
+      </div>
+      <img class="shot" src="img/model.png" style="width:560px;height:620px;background:#fffaf2" alt="">
+    </div>
+  </section>
+
+  <!-- 2. Проблема -->
+  <section class="slide">
+    <div class="kicker">Проблема</div>
+    <h2>Комнатные растения чаще всего гибнут<br>не от болезней, а от неправильного полива</h2>
+    <div class="row">
+      <div class="col">
+        <ul class="clean">
+          <li data-i="😴">Забываем полить — земля пересыхает</li>
+          <li data-i="🌊">Поливаем «на всякий случай» — корни гниют от перелива</li>
+          <li data-i="🤷">Не знаем, сколько воды нужно именно этому растению</li>
+          <li data-i="✈️">Уезжаем на каникулы — растение остаётся без присмотра</li>
+        </ul>
+        <div class="card" id="surveyCard" style="margin-top:auto"><h3>📊 Наш опрос</h3><p data-t="survey"></p></div>
+      </div>
+      <div class="col" style="flex:.8">
+        <div class="card" style="flex:1">
+          <h3>Кто с этим сталкивается</h3>
+          <p style="font-size:28px;line-height:1.6">👩‍💼 занятые люди, которые забывают<br>🌱 новички без опыта ухода<br>👵 пожилые — трудно проверять землю<br>🏫 школы и офисы — растения «ничьи»</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Решение -->
+  <section class="slide">
+    <div class="kicker">Решение</div>
+    <h2>Устройство, которое само следит за почвой<br>и подсказывает, что делать</h2>
+    <div class="row">
+      <div class="col">
+        <p style="margin-top:0">Втыкаем «Цветочного друга» в горшок, на сайте вводим название растения — или просто фотографируем его. Дальше устройство работает само.</p>
+        <div class="cycle">
+          <div>🥀<br>Почва сухая</div><b>→</b>
+          <div>💡<br>Мигает,<br>«WATER ME!»</div><b>→</b>
+          <div>💧<br>Полили</div><b>→</b>
+          <div>🌿<br>«Мне<br>хорошо»</div>
+        </div>
+        <p class="muted" style="margin-top:30px">Сайт открывается с любого телефона без установки приложений.</p>
+      </div>
+      <img class="shot" src="img/site-phone.png" style="width:420px;height:600px;object-position:top" alt="">
+    </div>
+  </section>
+
+  <!-- 4. Как работает -->
+  <section class="slide">
+    <div class="kicker">Как это работает</div>
+    <h2>Схема устройства</h2>
+    <svg viewBox="0 0 1420 520" style="width:100%;flex:1">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c65d3b"/></marker></defs>
+      <style>.b{fill:#fffaf2;stroke:#ecdcc6;stroke-width:3}.t{font:700 30px sans-serif;fill:#4a3226}.s{font:24px sans-serif;fill:#8a6f60}.l{stroke:#c65d3b;stroke-width:4;fill:none;marker-end:url(#ar)}</style>
+      <rect class="b" x="10" y="190" width="250" height="140" rx="24"/><text class="t" x="135" y="250" text-anchor="middle">💧 Датчик</text><text class="s" x="135" y="290" text-anchor="middle">влажности почвы</text>
+      <rect class="b" x="350" y="150" width="300" height="220" rx="24"/><text class="t" x="500" y="215" text-anchor="middle">📟 ESP32</text><text class="s" x="500" y="258" text-anchor="middle">замер каждые 3 с</text><text class="s" x="500" y="292" text-anchor="middle">статус с гистерезисом</text><text class="s" x="500" y="326" text-anchor="middle">работает без интернета</text>
+      <rect class="b" x="350" y="420" width="300" height="90" rx="20"/><text class="t" x="500" y="476" text-anchor="middle">🖥 OLED + 💡 LED</text>
+      <rect class="b" x="760" y="150" width="290" height="220" rx="24"/><text class="t" x="905" y="215" text-anchor="middle">🌐 Сервер</text><text class="s" x="905" y="258" text-anchor="middle">история, график</text><text class="s" x="905" y="292" text-anchor="middle">нормы растения</text><text class="s" x="905" y="326" text-anchor="middle">уведомления</text>
+      <rect class="b" x="1150" y="40" width="260" height="170" rx="24"/><text class="t" x="1280" y="110" text-anchor="middle">🤖 ИИ Gemini</text><text class="s" x="1280" y="150" text-anchor="middle">советы, фото, чат</text>
+      <rect class="b" x="1150" y="310" width="260" height="170" rx="24"/><text class="t" x="1280" y="380" text-anchor="middle">📱 Телефон</text><text class="s" x="1280" y="420" text-anchor="middle">сайт, Telegram</text>
+      <path class="l" d="M260 260 H345"/><path class="l" d="M500 370 V415"/><path class="l" d="M650 260 H755"/><text class="s" x="705" y="212" text-anchor="middle">USB /</text><text class="s" x="705" y="242" text-anchor="middle">Wi-Fi</text>
+      <path class="l" d="M1050 220 L1145 150"/><path class="l" d="M1050 300 L1145 380"/><path class="l" d="M760 300 Q 700 330 655 300"/><text class="s" x="705" y="350" text-anchor="middle">норма</text>
+    </svg>
+  </section>
+
+  <!-- 5. Роль ИИ -->
+  <section class="slide">
+    <div class="kicker">Роль ИИ в устройстве</div>
+    <h2>ИИ превращает цифры датчика в понятную заботу</h2>
+    <div class="grid2" style="flex:1">
+      <div class="card"><div class="big-emoji">🎯</div><h3>Своя норма для каждого растения</h3><p>По названию или по фото ИИ подбирает диапазон влажности и отправляет его на устройство. Кактусу — 15–50%, монстере — 30–75%.</p></div>
+      <div class="card"><div class="big-emoji">💬</div><h3>Совет по живым данным</h3><p>ИИ видит влажность, когда был полив и как менялась почва за сутки — и говорит, что сделать прямо сейчас.</p></div>
+      <div class="card"><div class="big-emoji">📷</div><h3>Диагностика по фото</h3><p>Пришлите фото листьев — ИИ заметит пятна, вредителей, признаки перелива и подскажет шаги.</p></div>
+      <div class="card"><div class="big-emoji">🔔</div><h3>Сам пишет, когда нужно</h3><p>Почва пересохла — в чате и в Telegram приходит напоминание с советом. Если ИИ недоступен — заготовленные советы.</p></div>
+    </div>
+  </section>
+
+  <!-- 6. 3D-модель -->
+  <section class="slide">
+    <div class="kicker">3D-модель</div>
+    <h2>Корпус-табличка для горшка</h2>
+    <div class="row">
+      <img class="shot" src="img/model.png" style="width:470px;height:560px;background:#fffaf2" alt="">
+      <img class="shot" src="img/model-explode.png" style="width:440px;height:560px;background:#fffaf2;object-position:center 30%" alt="">
+      <div class="col">
+        <ul class="clean" style="font-size:26px">
+          <li data-i="📐">68 × 44 × 26 мм, ножка 95 мм</li>
+          <li data-i="🖥">Окно для экрана и светодиода в крышке</li>
+          <li data-i="🔌">Отверстие micro-USB, прорезь для провода</li>
+          <li data-i="🪴">Ножка втыкается в землю, датчик крепится стяжками</li>
+          <li data-i="🖨">4 детали, печать без поддержек</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Тесты -->
+  <section class="slide">
+    <div class="kicker">Прототип и тесты</div>
+    <h2>Что мы проверили</h2>
+    <div class="row">
+      <div class="col" style="gap:24px">
+        <div class="card"><div class="stat">3 сек</div><p>Устройство меряет влажность и передаёт на сайт каждые 3 секунды</p></div>
+        <div class="card"><div class="stat">0 → 880</div><p>Калибровка датчика: на воздухе 0, в воде ~880 единиц АЦП → 0–100%</p></div>
+      </div>
+      <div class="col" style="gap:24px">
+        <div class="card"><h3>🛡 Надёжность</h3><p>Экран и светодиод работают без интернета. Гистерезис 3% — статус не «мигает» на границе.</p></div>
+        <div class="card"><h3>⚡ Защита датчика</h3><p>Питание подаётся только на время замера — резистивный датчик меньше корродирует.</p></div>
+        <div class="card"><h3>🔧 Нашли и исправили</h3><p>Датчик показывал 0: плохой контакт питания. Диагностика всех входов платы нашла причину.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Польза и стоимость -->
+  <section class="slide">
+    <div class="kicker">Пользователи и польза</div>
+    <h2>Дёшево, просто, понятно</h2>
+    <div class="row">
+      <div class="col">
+        <ul class="clean">
+          <li data-i="✅">Растение не засохнет и не сгниёт</li>
+          <li data-i="📚">Новичок учится уходу с подсказками ИИ</li>
+          <li data-i="📱">Без регистрации и установки приложений</li>
+          <li data-i="🏫">Для школ: кабинет биологии, живой уголок</li>
+        </ul>
+      </div>
+      <div class="col card" style="flex:.9">
+        <h3>Себестоимость прототипа</h3>
+        <table id="cost"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Планы -->
+  <section class="slide">
+    <div class="kicker">Что дальше</div>
+    <h2>Планы развития</h2>
+    <div class="grid2" style="flex:1">
+      <div class="card"><div class="big-emoji">🧲</div><h3>Ёмкостный датчик</h3><p>Не ржавеет в земле — устройство проработает годы.</p></div>
+      <div class="card"><div class="big-emoji">🚿</div><h3>Автополив</h3><p>Маленький насос: ИИ решает, сколько воды налить.</p></div>
+      <div class="card"><div class="big-emoji">🪴</div><h3>Несколько растений</h3><p>Одна страница для всех цветов дома или в школе.</p></div>
+      <div class="card"><div class="big-emoji">🇰🇿</div><h3>Казахский язык</h3><p>Сайт и советы ИИ на казахском и русском.</p></div>
+    </div>
+  </section>
+
+  <!-- 10. Команда -->
+  <section class="slide title-slide">
+    <div class="kicker">Команда <span data-t="team"></span></div>
+    <h2>Кто сделал «Цветочного друга»</h2>
+    <div class="grid2" id="members" style="grid-template-columns:repeat(3,1fr)"></div>
+    <p class="muted" style="margin-top:30px">Наставник: <span data-t="mentor"></span> · <span data-t="school"></span>, <span data-t="region"></span></p>
+    <h1 style="font-size:70px;margin-top:auto">Спасибо! Подходите полить 🌱</h1>
+  </section>
+
+</div>
+<div class="hint">← → листать · F — на весь экран</div>
+
+<script>
+  const T = window.TEAM || {};
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = T[el.dataset.t] || ""));
+  if (!T.survey) document.getElementById("surveyCard").remove();
+  document.getElementById("cost").innerHTML = (T.cost || []).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("") +
+    `<tr class="total"><td>Итого</td><td>${T.costTotal || ""}</td></tr>`;
+  document.getElementById("members").innerHTML = (T.members || []).map((m, i) =>
+    `<div class="card"><div class="big-emoji">${["🔧", "💻", "🎨"][i] || "🌱"}</div><h3>${m.name}</h3><p>${m.role}</p></div>`).join("");
+
+  const slides = [...document.querySelectorAll(".slide")];
+  slides.forEach((s, i) => (s.dataset.n = `${i + 1} / ${slides.length}`));
+  let cur = Math.max(0, Math.min(slides.length - 1, Number(location.hash.slice(1)) - 1 || 0));
+  function fit() {
+    const k = Math.min(innerWidth / 1600, innerHeight / 900);
+    slides.forEach((s) => (s.style.transform = `scale(${k})`));
+  }
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, j) => s.classList.toggle("active", j === cur));
+    history.replaceState(null, "", `#${cur + 1}`);
+  }
+  addEventListener("resize", fit);
+  addEventListener("hashchange", () => { const n = Number(location.hash.slice(1)) - 1; if (n !== cur && n >= 0) show(n); });
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) show(cur + 1);
+    if (["ArrowLeft", "PageUp"].includes(e.key)) show(cur - 1);
+    if (e.key === "f" || e.key === "а") document.documentElement.requestFullscreen?.();
+  });
+  document.getElementById("deck").addEventListener("click", (e) => show(cur + (e.clientX > innerWidth / 2 ? 1 : -1)));
+  fit();
+  show(cur);
+</script>
+</body>
+</html>
