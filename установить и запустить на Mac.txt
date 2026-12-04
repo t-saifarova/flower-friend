@@ -3,7 +3,7 @@
 1. Откройте программу «Терминал» (Cmd+Пробел → напишите «Терминал» → Enter).
 2. Вставьте эту команду (Cmd+V) и нажмите Enter:
 
-curl -fsSL https://github.com/t-saifarova/flower-friend/archive/refs/heads/main.zip -o ~/flower-friend.zip && cd ~ && rm -rf flower-friend-main && unzip -q flower-friend.zip && rm flower-friend.zip && bash "flower-friend-main/Запустить стенд.command"
+curl -fsSL https://github.com/t-saifarova/flower-friend/archive/refs/heads/main.zip -o ~/flower-friend.zip && cd ~ && rm -rf flower-friend-main && ditto -x -k flower-friend.zip . && rm flower-friend.zip && bash "flower-friend-main/Запустить стенд.command"
 
 3. В первый раз окно само скачает всё нужное (2–3 минуты) и попросит ключ ИИ Gemini — вставьте его (Cmd+V) и нажмите Enter (или просто Enter без ключа).
 4. Подключите плату USB-кабелем. В окне пойдут строки «влажность …% → …».
