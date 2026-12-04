@@ -37,6 +37,8 @@ int thDry = DEFAULT_DRY;
 int thWet = DEFAULT_WET;
 bool gotServerConfig = false;
 bool lastSendOk = false;
+unsigned long lastUsbMsg = 0;   // когда мост на ПК последний раз прислал данные
+String serialLine;
 const int HYSTERESIS = 3;
 
 unsigned long lastMeasure = 0;
@@ -49,7 +51,7 @@ WebServer web(80);
 // ---------- датчик (D1, D7) ----------
 int readRaw() {
   digitalWrite(PIN_SENSOR_PWR, HIGH);   // включаем питание только на время замера
-  delay(20);                            // даём датчику стабилизироваться
+  delay(50);                            // даём датчику стабилизироваться
   long sum = 0;
   const int N = 16;
   for (int i = 0; i < N; i++) {
@@ -126,8 +128,13 @@ void drawScreen() {
   // строка связи
   display.setTextSize(1);
   display.setCursor(0, 57);
+#if USE_WIFI
   if (WiFi.status() != WL_CONNECTED) display.print("offline");
   else display.print(lastSendOk ? "online" : "wifi ok");
+#else
+  // мост на ПК присылает пороги после каждого замера — значит, связь есть
+  display.print(lastUsbMsg && millis() - lastUsbMsg < 15000 ? "usb online" : "usb wait");
+#endif
   display.setCursor(64, 57);
   display.print("norm ");
   display.print(thDry);
@@ -257,6 +264,40 @@ void handleJson() {
   web.send(200, "application/json", j);
 }
 
+// ---------- связь по USB ----------
+// Плата пишет в Serial строку:  DATA {"moisture":42,"raw":1300,"status":"ok"}
+// Мост на ПК (server/usb-bridge.js) отвечает:  TH 35 75   — пороги растения с сайта
+void sendUsb() {
+  Serial.printf("DATA {\"moisture\":%d,\"raw\":%d,\"status\":\"%s\"}\n", moisture, rawValue, statusCode(status));
+}
+
+void readUsb() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\n' || c == '\r') {
+      serialLine.trim();
+      if (serialLine.startsWith("TH ")) {
+        int d = -1, w = -1;
+        if (sscanf(serialLine.c_str() + 3, "%d %d", &d, &w) == 2 && d >= 0 && w > d && w <= 100) {
+          bool changed = d != thDry || w != thWet;
+          thDry = d;
+          thWet = w;
+          gotServerConfig = true;
+          lastUsbMsg = millis();
+          if (changed) {
+            Serial.printf("Новые пороги с сайта: %d-%d%%\n", d, w);
+            status = computeStatus(moisture, status);
+            drawScreen();
+          }
+        }
+      }
+      serialLine = "";
+    } else if (serialLine.length() < 64) {
+      serialLine += c;
+    }
+  }
+}
+
 // ---------- основной цикл ----------
 void measure() {
   rawValue = readRaw();
@@ -264,13 +305,17 @@ void measure() {
   Status prev = status;
   moisture = m;
   status = computeStatus(m, status);
-  Serial.printf("raw=%d  влажность=%d%%  статус=%s\n", rawValue, moisture, statusCode(status));
+  sendUsb();
   drawScreen();
+#if USE_WIFI
   // при смене статуса сразу сообщаем сайту — для живой демонстрации
   if (prev != status && WiFi.status() == WL_CONNECTED) {
     sendReading();
     lastSend = millis();
   }
+#else
+  (void)prev;
+#endif
 }
 
 void setup() {
@@ -290,39 +335,48 @@ void setup() {
     display.setTextSize(1);
     display.setCursor(0, 0);
     display.println("Flower Friend");
-    display.println("connecting...");
+    display.println("starting...");
     display.display();
   } else {
     Serial.println("OLED не найден (проверьте адрес 0x3C и провода)");
   }
+  Serial.println("READY flower-friend");
 
+#if USE_WIFI
   connectWifi(15000);
   if (WiFi.status() == WL_CONNECTED) fetchConfig();
   web.on("/", handleRoot);
   web.on("/json", handleJson);
   web.begin();
+#endif
 
   measure();
+#if USE_WIFI
   sendReading();
+#endif
   lastMeasure = lastSend = millis();
 }
 
 void loop() {
   unsigned long now = millis();
 
+  readUsb();
+
   if (now - lastMeasure >= MEASURE_INTERVAL_MS) {
     lastMeasure = now;
     measure();
   }
 
+#if USE_WIFI
   if (now - lastSend >= SEND_INTERVAL_MS) {
     lastSend = now;
     if (WiFi.status() != WL_CONNECTED) connectWifi(5000);  // D5: короткая попытка, не мешает экрану
     sendReading();
     drawScreen();
   }
+  web.handleClient();
+#endif
 
   updateLed();
-  web.handleClient();
   delay(10);
 }

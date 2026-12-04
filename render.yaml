@@ -12,11 +12,12 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Ключ Claude API — вводится в Render, в репозиторий не попадает.
-      # Можно оставить пустым: тогда показываются заготовленные советы.
-      - key: ANTHROPIC_API_KEY
+      # Бесплатный ключ Google Gemini (https://aistudio.google.com/apikey) — вводится в Render,
+      # в репозиторий не попадает. Можно оставить пустым: тогда показываются заготовленные советы.
+      - key: GEMINI_API_KEY
         sync: false
       # Секрет устройства: Render сгенерирует его сам.
-      # Скопируйте значение из Render → Environment в DEVICE_TOKEN в firmware/flower_friend/config.h
+      # Скопируйте значение из Render → Environment в server/.env (DEVICE_TOKEN) на ноутбуке с платой
+      # (это делает «Запустить стенд»: node setup.mjs --all).
       - key: DEVICE_TOKEN
         generateValue: true

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Плакат — Цветочный друг</title>
+  <script src="team.js"></script>
+  <style>
+    /* Плакат A1 (594 × 841 мм). Печать: Ctrl/Cmd+P → «Сохранить как PDF», размер A1 (или A2/A3 — масштаб по размеру страницы). */
+    @page { size: 594mm 841mm; margin: 0; }
+    :root { --cream: #fbf3e6; --paper: #fffaf2; --ink: #4a3226; --muted: #8a6f60; --orange: #f08a3c; --terra: #c65d3b; --leaf: #6f9a4f; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #ddd; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); }
+    .poster { width: 594mm; height: 841mm; margin: 0 auto; background: var(--cream); padding: 24mm 28mm; display: flex; flex-direction: column; gap: 10mm; overflow: hidden; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2mm solid var(--orange); padding-bottom: 7mm; }
+    .kicker { color: var(--orange); font-weight: 700; font-size: 11mm; letter-spacing: .05em; text-transform: uppercase; }
+    h1 { font-size: 38mm; line-height: 1; margin: 2mm 0 3mm; white-space: nowrap; }
+    .tag { font-size: 15mm; color: var(--muted); margin: 0; }
+    .team { text-align: right; font-size: 11mm; line-height: 1.35; }
+    .team b { font-size: 14mm; }
+    h2 { font-size: 17mm; margin: 0 0 6mm; display: flex; gap: 4mm; align-items: center; }
+    h2 span { background: var(--orange); color: #fff; border-radius: 50%; width: 15mm; height: 15mm; display: inline-grid; place-items: center; font-size: 10mm; }
+    p, li { font-size: 9.5mm; line-height: 1.4; margin: 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }
+    .card { background: var(--paper); border-radius: 10mm; padding: 9mm 11mm; box-shadow: 0 2mm 6mm rgba(120,70,40,.08); }
+    ul { padding-left: 9mm; margin: 0; }
+    li { margin-bottom: 2.5mm; }
+    .cycle { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin-top: 7mm; }
+    .cycle div { background: #fff; border-radius: 8mm; padding: 6mm; text-align: center; font-size: 9mm; font-weight: 700; }
+    .cycle div i { display: block; font-style: normal; font-size: 15mm; }
+    .ai { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+    .ai div { background: #fff; border-radius: 8mm; padding: 6mm 8mm; }
+    .ai b { display: block; font-size: 10.5mm; margin-bottom: 2mm; }
+    .ai p { font-size: 8.5mm; color: var(--muted); }
+    .ai i { font-style: normal; font-size: 11mm; }
+    img { display: block; width: 100%; border-radius: 8mm; }
+    .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+    .imgs img { height: 118mm; object-fit: cover; background: #fff; }
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8mm; }
+    .facts div { background: #fff; border-radius: 8mm; padding: 8mm; }
+    .facts b { display: block; font-size: 17mm; color: var(--terra); line-height: 1; margin-bottom: 3mm; }
+    .facts p { font-size: 8.5mm; color: var(--muted); }
+    footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 10mm; font-size: 9mm; color: var(--muted); }
+    footer b { color: var(--ink); }
+    .members { font-size: 9mm; line-height: 1.5; white-space: nowrap; }
+    @media screen { .poster { transform-origin: top center; zoom: .45; margin: 20px auto; } }
+    @media print { html, body { background: none; } .poster { zoom: 1; margin: 0; } }
+  </style>
+</head>
+<body>
+<div class="poster">
+  <header>
+    <div>
+      <div class="kicker">AI Hardware Hackathon · Робо Зерде 2026</div>
+      <h1>🌱 Цветочный друг</h1>
+      <p class="tag">Умный датчик полива с ИИ-советами</p>
+    </div>
+    <div class="team">Команда<br><b data-t="team"></b><br><span data-t="school"></span><br><span data-t="region"></span></div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2><span>1</span> Проблема</h2>
+      <p style="font-weight:700;margin-bottom:5mm">Комнатные растения чаще всего гибнут из-за неправильного полива.</p>
+      <ul>
+        <li>забываем полить — почва пересыхает</li>
+        <li>поливаем слишком часто — корни гниют</li>
+        <li>не знаем норму именно для своего растения</li>
+      </ul>
+      <p style="margin-top:5mm" class="survey"><b>Наш опрос:</b> <span data-t="survey"></span></p>
+    </section>
+    <section class="card">
+      <h2><span>2</span> Решение</h2>
+      <p>Устройство в горшке само следит за влажностью почвы, напоминает о поливе и даёт советы ИИ для конкретного растения.</p>
+      <div class="cycle">
+        <div><i>🥀</i>Сухо</div>
+        <div><i>💡</i>Мигает «WATER ME!»</div>
+        <div><i>💧</i>Полили</div>
+        <div><i>🌿</i>«Мне хорошо»</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2><span>3</span> Роль искусственного интеллекта</h2>
+    <div class="ai">
+      <div><i>🎯</i><b>Своя норма для растения</b><p>По названию или фото ИИ подбирает диапазон влажности и передаёт его устройству.</p></div>
+      <div><i>💬</i><b>Совет по данным датчика</b><p>ИИ учитывает влажность, дни с полива и динамику — и говорит, что сделать сейчас.</p></div>
+      <div><i>📷</i><b>Диагностика по фото</b><p>Сфотографируйте листья — ИИ заметит болезни, вредителей, перелив.</p></div>
+      <div><i>🔔</i><b>Сам напоминает</b><p>При пересыхании — сообщение с советом в чате и в Telegram.</p></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2><span>4</span> Как устроено</h2>
+      <ul>
+        <li><b>ESP32</b> — мозг устройства, замер каждые 3 секунды</li>
+        <li><b>Датчик влажности</b> — питание только на время замера (меньше коррозии)</li>
+        <li><b>OLED-экран + светодиод</b> — работают даже без интернета</li>
+        <li><b>Сайт</b> — статус, график, советы, чат с ИИ; открывается с телефона</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2><span>5</span> 3D-модель корпуса</h2>
+      <div class="imgs">
+        <img src="img/model.png" alt="">
+        <img src="img/model-explode.png" alt="" style="object-position:center 30%">
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2><span>6</span> Результаты тестов</h2>
+    <div class="facts">
+      <div><b>3 сек</b><p>данные с датчика на сайте в реальном времени</p></div>
+      <div><b>0 → 880</b><p>калибровка: воздух → вода, переводим в 0–100%</p></div>
+      <div><b>±3%</b><p>гистерезис: статус не «мигает» на границе</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="members" id="members"></div>
+    <div style="text-align:right">Наставник: <b data-t="mentor"></b><br>Подойдите и полейте растение — увидите, как это работает! 💧</div>
+  </footer>
+</div>
+<script>
+  const T = window.TEAM || {};
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = T[el.dataset.t] || ""));
+  if (!T.survey) document.querySelector(".survey").remove();
+  document.getElementById("members").innerHTML = (T.members || []).map((m) => `<b>${m.name}</b> — ${m.role}`).join("<br>");
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // «Цветочный друг» — логика страницы.
 const $ = (id) => document.getElementById(id);
-const POLL_MS = 10_000;
+const POLL_MS = 3_000;
 
 const STATUS = {
   dry: { text: "Полейте меня", face: "🥀" },
@@ -72,6 +72,8 @@ function render(s) {
   }
 
   drawChart(s.history, s.thresholds);
+
+  if (s.chatVersion !== chatVersion && !chatSending) loadChat();
 
   const key = `${s.status}|${s.plant?.name || ""}`;
   if (key !== lastAdviceKey) {
@@ -145,6 +147,169 @@ function drawChart(history, th) {
   </svg>`;
 }
 
+// ---------- обсуждение с ИИ ----------
+let chatVersion = -1;
+let chatSending = false;
+let pendingImage = null; // dataURL уменьшенного фото
+
+function fmtTime(t) {
+  const d = new Date(t);
+  const today = new Date().toDateString() === d.toDateString();
+  return today
+    ? d.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleString("ru", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+function msgEl(c) {
+  const el = document.createElement("div");
+  el.className = `msg ${c.role}${c.source === "fallback" ? " fallback" : ""}`;
+  if (c.image) {
+    const img = document.createElement("img");
+    img.src = c.image;
+    img.alt = "Фото растения";
+    img.loading = "lazy";
+    img.onclick = () => openLightbox(c.image);
+    el.appendChild(img);
+  }
+  if (c.text) el.appendChild(document.createTextNode(c.text));
+  const time = document.createElement("span");
+  time.className = "time";
+  time.textContent = (c.auto ? "датчик · " : "") + (c.role === "assistant" && c.source === "ai" ? "✨ ИИ · " : "") + fmtTime(c.t);
+  el.appendChild(time);
+  return el;
+}
+
+function renderChat(chat, typing = false) {
+  const log = $("chatLog");
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.replaceChildren(...chat.map(msgEl));
+  if (typing) {
+    const t = document.createElement("div");
+    t.className = "msg assistant typing";
+    t.innerHTML = "ИИ думает<span>.</span><span>.</span><span>.</span>";
+    log.appendChild(t);
+  }
+  $("chatSuggest").hidden = chat.length > 0;
+  if (atBottom || typing) log.scrollTop = log.scrollHeight;
+}
+
+let chatCache = [];
+async function loadChat() {
+  try {
+    const r = await api("/api/chat");
+    chatVersion = r.chatVersion;
+    chatCache = r.chat;
+    renderChat(chatCache, r.busy);
+  } catch { /* повторим при следующем опросе */ }
+}
+
+// Уменьшаем фото до 1280 px перед отправкой: быстрее загрузка и дешевле для ИИ
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1280;
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Не удалось открыть фото"));
+    };
+    img.src = url;
+  });
+}
+
+function setPendingImage(dataUrl) {
+  pendingImage = dataUrl;
+  $("chatPreview").hidden = !dataUrl;
+  $("chatPreviewImg").src = dataUrl || "";
+}
+
+async function sendChat(text) {
+  text = text.trim();
+  if ((!text && !pendingImage) || chatSending) return;
+  chatSending = true;
+  $("chatSend").disabled = true;
+  const image = pendingImage;
+  // сразу показываем своё сообщение, пока ИИ думает
+  renderChat([...chatCache, { role: "user", text, image, t: Date.now() }], true);
+  $("chatInput").value = "";
+  autoGrow();
+  setPendingImage(null);
+  try {
+    const r = await api("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, image }),
+    });
+    chatVersion = r.chatVersion;
+    chatCache = r.chat;
+    renderChat(chatCache);
+  } catch (err) {
+    renderChat([...chatCache, { role: "assistant", source: "fallback", text: err.message, t: Date.now() }]);
+    $("chatInput").value = text;
+    setPendingImage(image);
+  } finally {
+    chatSending = false;
+    $("chatSend").disabled = false;
+  }
+}
+
+function autoGrow() {
+  const ta = $("chatInput");
+  ta.style.height = "auto";
+  ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
+}
+
+function openLightbox(src) {
+  const box = document.createElement("div");
+  box.className = "lightbox";
+  const img = document.createElement("img");
+  img.src = src;
+  box.appendChild(img);
+  box.onclick = () => box.remove();
+  document.body.appendChild(box);
+}
+
+$("chatForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  sendChat($("chatInput").value);
+});
+$("chatInput").addEventListener("input", autoGrow);
+$("chatInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    sendChat($("chatInput").value);
+  }
+});
+$("chatFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    setPendingImage(await shrinkImage(file));
+    $("chatInput").focus();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+$("chatPreviewX").addEventListener("click", () => setPendingImage(null));
+$("chatSuggest").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => sendChat(b.textContent)));
+$("chatClear").addEventListener("click", async () => {
+  if (!confirm("Очистить всё обсуждение вместе с фото?")) return;
+  const r = await api("/api/chat", { method: "DELETE" });
+  chatVersion = r.chatVersion;
+  chatCache = [];
+  renderChat([]);
+});
+
 // ---------- события ----------
 $("plantForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -168,6 +333,29 @@ $("plantForm").addEventListener("submit", async (e) => {
 });
 
 $("refreshAdvice").addEventListener("click", () => loadAdvice(true));
+
+$("identifyFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const btn = $("identifyBtn");
+  btn.classList.add("busy");
+  $("plantHint").className = "hint";
+  $("plantHint").textContent = "ИИ рассматривает фото…";
+  try {
+    const image = await shrinkImage(file);
+    lastAdviceKey = "";
+    render(await api("/api/plant/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image }) }));
+    loadChat();
+    $("chatCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    $("plantHint").className = "hint err";
+    $("plantHint").textContent = err.message;
+    loadChat();
+  } finally {
+    btn.classList.remove("busy");
+  }
+});
 
 document.querySelectorAll(".tabs button").forEach((b) =>
   b.addEventListener("click", () => {

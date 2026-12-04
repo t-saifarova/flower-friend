@@ -37,12 +37,42 @@
       <small class="source" id="adviceSource"></small>
     </section>
 
+    <section class="card chat-card" id="chatCard">
+      <div class="advice-head">
+        <h2>Спросить ИИ 💬</h2>
+        <button class="ghost small" id="chatClear" title="Очистить обсуждение">очистить</button>
+      </div>
+      <p class="chat-intro">Задайте вопрос о растении или пришлите фото — ИИ посмотрит и подскажет. Он видит данные датчика.</p>
+      <div class="chat-log" id="chatLog" aria-live="polite"></div>
+      <div class="chat-suggest" id="chatSuggest">
+        <button type="button">Почему желтеют листья?</button>
+        <button type="button">Когда пересаживать?</button>
+        <button type="button">Сколько воды налить сейчас?</button>
+      </div>
+      <div class="chat-preview" id="chatPreview" hidden>
+        <img id="chatPreviewImg" alt="Фото для отправки">
+        <button type="button" class="chat-preview-x" id="chatPreviewX" title="Убрать фото">×</button>
+      </div>
+      <form class="chat-form" id="chatForm">
+        <label class="chat-photo" title="Приложить фото">
+          📷
+          <input type="file" accept="image/*" id="chatFile" hidden>
+        </label>
+        <textarea id="chatInput" rows="1" maxlength="1000" placeholder="Ваш вопрос…"></textarea>
+        <button type="submit" id="chatSend" title="Отправить">➤</button>
+      </form>
+    </section>
+
     <section class="card plant-form" id="plantCard">
       <h2 id="plantTitle">Какое у вас растение?</h2>
       <form id="plantForm">
         <input id="plantInput" name="name" placeholder="например, фикус" maxlength="60" autocomplete="off" required>
         <button type="submit" id="plantBtn">Сохранить</button>
       </form>
+      <label class="identify" id="identifyBtn">
+        📷 Не знаю название — узнать по фото
+        <input type="file" accept="image/*" id="identifyFile" hidden>
+      </label>
       <small class="hint" id="plantHint">Введите один раз — ИИ подберёт норму влажности и советы.</small>
     </section>
 
@@ -58,7 +88,7 @@
       <div id="chart" class="chart"></div>
     </section>
 
-    <footer class="foot">Датчик шлёт данные раз в несколько минут · страница обновляется сама</footer>
+    <footer class="foot">Данные с датчика обновляются в реальном времени · <a href="/model.html">3D-модель</a> · <a href="/stand.html">экран стенда</a></footer>
   </main>
   <script src="/app.js"></script>
 </body>

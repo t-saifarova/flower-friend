@@ -3,3 +3,9 @@ data/
 .env
 .DS_Store
 .claude/settings.local.json
+
+# Собранные материалы и архивы (лежат на Google Диске)
+Материалы для защиты/
+*.zip
+конкурс/печать/_всё-в-одном.html
+3d/stl/view-*.stl
