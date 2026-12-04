@@ -29,6 +29,9 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const NOTIFY_COOLDOWN_MS = 90_000; // не чаще одного уведомления о том же статусе
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || "";
+// Живые данные для сайта на GitHub: адрес базы Firebase Realtime Database (без «/» в конце)
+// По умолчанию — база проекта; FIREBASE_URL=off в .env выключает отправку.
+const FIREBASE_URL = process.env.FIREBASE_URL === "off" ? "" : (process.env.FIREBASE_URL || "https://flower-friend-cryptoboss-default-rtdb.firebaseio.com").replace(/\/+$/, "");
 
 // ---------- хранилище ----------
 let state = {
@@ -106,9 +109,11 @@ function addReading(m) {
   const statusBefore = state.status;
   state.status = computeStatus(m, state.status);
   if (statusBefore !== state.status && statusBefore !== "unknown") onStatusChange(state.status);
+  let histPoint = null;
   if (!lastHist || now - lastHist.t >= HISTORY_STEP_MS || state.status !== statusBefore) {
-    state.readings.push({ t: now, m });
+    state.readings.push((histPoint = { t: now, m }));
   }
+  pushLive(histPoint, statusBefore !== state.status);
   const cutoff = now - HISTORY_DAYS * 86_400_000;
   while (state.readings.length && (state.readings[0].t < cutoff || state.readings.length > MAX_READINGS)) {
     state.readings.shift();
@@ -288,6 +293,44 @@ async function handleChat(body) {
     chatBusy = false;
   }
   return { chat: state.chat, chatVersion: state.chatVersion };
+}
+
+// ---------- живые данные в интернет (Firebase) для сайта на GitHub ----------
+let lastLivePush = 0;
+let liveWarned = false;
+async function fbPut(path, value) {
+  const r = await fetch(`${FIREBASE_URL}/${path}.json`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(value),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${(await r.text()).slice(0, 120)}`);
+}
+function pushLive(histPoint, statusChanged) {
+  if (!FIREBASE_URL) return;
+  const now = Date.now();
+  if (!histPoint && !statusChanged && now - lastLivePush < 2500) return; // не чаще раза в 2,5 с
+  lastLivePush = now;
+  (async () => {
+    const cur = latest();
+    const advice = state.advice && state.advice.status === state.status ? state.advice : await getAdvice();
+    await fbPut("flower/live", {
+      moisture: cur.m,
+      status: state.status,
+      thresholds: thresholds(),
+      plant: state.plant ? { name: state.plant.name, care: state.plant.care || "" } : null,
+      updatedAt: cur.t,
+      daysSinceWatering: daysSinceWatering(),
+      advice: advice ? { text: advice.text, source: advice.source } : null,
+    });
+    if (histPoint) await fbPut(`flower/history/${histPoint.t}`, histPoint.m);
+    if (liveWarned) console.log("✅ Живые данные снова уходят в интернет");
+    liveWarned = false;
+  })().catch((e) => {
+    if (!liveWarned) console.warn("⚠️  Не удалось отправить живые данные в интернет:", e.message);
+    liveWarned = true;
+  });
 }
 
 // ---------- уведомления при смене статуса ----------
@@ -514,4 +557,5 @@ server.listen(PORT, () => {
   console.log(aiEnabled ? `ИИ-советы: включены (${aiName})` : "ИИ-советы: выключены (нет ключа GEMINI_API_KEY в server/.env) — показываются заготовленные советы");
   if (!DEVICE_TOKEN) console.log("DEVICE_TOKEN не задан — приём данных открыт для всех");
   if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) console.log("Уведомления в Telegram: включены");
+  console.log(FIREBASE_URL ? "🌐 Живые данные для сайта на GitHub: включены" : "ℹ️  Живые данные в интернет: выключены (нет FIREBASE_URL в .env)");
 });

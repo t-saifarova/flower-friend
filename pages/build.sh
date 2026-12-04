@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 rm -rf docs
 mkdir -p docs/3d
 cp pages/index.html docs/index.html
-cp server/public/{stand.html,model.html,pitch.html,poster.html,style.css,team.js} docs/
+cp server/public/{stand.html,model.html,pitch.html,poster.html,style.css,team.js,live-config.js} docs/
 cp -R server/public/img docs/img
 cp server/public/3d/view-*.stl docs/3d/
 touch docs/.nojekyll

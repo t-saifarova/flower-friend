@@ -6,6 +6,7 @@
   <title>Цветочный друг — стенд</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
   <link rel="stylesheet" href="style.css">
+  <script src="live-config.js"></script>
   <style>
     /* Экран для ноутбука на стенде: всё видно издалека, обновляется само */
     html, body { height: 100%; overflow: hidden; }
@@ -155,7 +156,31 @@
     return { status: demo.status, moisture: m, thresholds: demo.th, plant: { name: "кактус" }, updatedAt: Date.now(), history: demo.history };
   }
 
+  // ---- живые данные из интернета (Firebase): ноутбук с платой присылает их каждые ~3 с ----
+  const LIVE_URL = (window.LIVE_URL || "").replace(/\/+$/, "");
+  let LIVE = false, liveAdvice = null, liveHistory = [], liveHistAt = 0;
+  async function liveState() {
+    const r = await fetch(`${LIVE_URL}/flower/live.json`, { cache: "no-store" });
+    const d = r.ok ? await r.json() : null;
+    if (!d || d.moisture == null) return null;
+    if (Date.now() - liveHistAt > 30_000) {
+      liveHistAt = Date.now();
+      try {
+        const h = await (await fetch(`${LIVE_URL}/flower/history.json?orderBy="$key"&limitToLast=180`, { cache: "no-store" })).json();
+        liveHistory = Object.entries(h || {}).map(([t, m]) => ({ t: Number(t), m })).sort((a, b) => a.t - b.t);
+      } catch { /* график подождёт */ }
+    }
+    liveAdvice = d.advice;
+    const hist = liveHistory.concat(liveHistory.at(-1)?.t === d.updatedAt ? [] : [{ t: d.updatedAt, m: d.moisture }]);
+    return { status: d.status, moisture: d.moisture, thresholds: d.thresholds, plant: d.plant, updatedAt: d.updatedAt, history: hist };
+  }
+
   async function loadAdvice() {
+    if (LIVE && liveAdvice) {
+      $("advice").textContent = liveAdvice.text;
+      $("adviceSrc").textContent = liveAdvice.source === "ai" ? "сгенерировано ИИ с учётом данных датчика" : "заготовленный совет (ИИ недоступен)";
+      return;
+    }
     if (DEMO) {
       $("advice").textContent = DEMO_ADVICE[demo.status] || DEMO_ADVICE.ok;
       $("adviceSrc").textContent = "демо-режим: пример совета ИИ";
@@ -180,7 +205,15 @@
           DEMO = true; // сервера нет — включаем демонстрацию
         }
       }
-      if (DEMO) s = demoState();
+      if (DEMO && LIVE_URL) {
+        try {
+          s = await liveState();
+          LIVE = !!s;
+        } catch {
+          s = null;
+        }
+      }
+      if (DEMO && !s) { LIVE = false; s = demoState(); }
       const st = STATUS[s.status] || STATUS.unknown;
       document.body.dataset.status = s.status;
       $("statusText").textContent = st.text;
@@ -193,9 +226,11 @@
       $("plantLine").textContent = `${s.plant ? s.plant.name + " · " : ""}норма ${s.thresholds.dry}–${s.thresholds.wet}%`;
       const fresh = s.updatedAt && Date.now() - s.updatedAt < 15_000;
       $("live").classList.toggle("on", !!fresh);
-      $("live").querySelector("span").textContent = DEMO ? "демо-режим: данные имитируются" : fresh ? "данные с датчика в реальном времени" : "датчик не на связи";
+      $("live").querySelector("span").textContent = LIVE
+        ? (fresh ? "живые данные с датчика через интернет" : "датчик не на связи — показаны последние данные")
+        : DEMO ? "демо-режим: данные имитируются" : fresh ? "данные с датчика в реальном времени" : "датчик не на связи";
       drawChart(s.history, s.thresholds);
-      const key = `${s.status}|${s.plant?.name || ""}`;
+      const key = `${s.status}|${s.plant?.name || ""}|${LIVE ? liveAdvice?.text : ""}`;
       if (key !== adviceKey) { adviceKey = key; loadAdvice(); }
     } catch {
       $("live").classList.remove("on");

@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "flower": {
+      ".read": true,
+      "live": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['moisture', 'status', 'updatedAt']) && newData.child('moisture').isNumber()"
+      },
+      "history": {
+        "$t": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        }
+      }
+    }
+  }
+}
